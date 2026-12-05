@@ -1,0 +1,13 @@
+# Second-wave screening: abbreviated controlled mock traffic.
+name = "wave2_quick_b_mock_llm"
+requests = 10
+warmup_requests = 2
+repeats = 1
+mock_latency_ms = 50
+llm_model = "auto"
+tool_cycles = 2
+guard_api_request_budget = 50
+guard_oom_threshold = 1
+guard_memavailable_min_mb = 100
+docker_memory_limit = "512m"
+docker_cpu_limit = "1.0"

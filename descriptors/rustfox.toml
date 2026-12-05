@@ -1,0 +1,16 @@
+# RustFox v1.0.7 cold-start/idle descriptor.
+name = "RustFox"
+repo_url = "https://github.com/chinkan/RustFox"
+version = "1.0.7"
+mode = "native"
+start_command = ["env", "RUSTFOX_HOME=/home/ubuntu/bench-candidates/rustfox/home", "/home/ubuntu/bench/.venv/bin/python", "/home/ubuntu/bench/tools/start_rustfox_bench.py"]
+workdir = "/tmp/bench-wd/rustfox"
+
+[env]
+BENCH_LLM_BASE_URL = "http://127.0.0.1:19999/v1"
+BENCH_LLM_API_KEY = "bench-idle-key"
+
+[healthcheck]
+type = "http"
+value = "http://127.0.0.1:8091/health"
+timeout_sec = 60

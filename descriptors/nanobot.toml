@@ -1,0 +1,16 @@
+# nanobot v0.4.0 cold-start/idle descriptor.
+name = "nanobot"
+repo_url = "https://github.com/HKUDS/nanobot"
+version = "0.4.0"
+mode = "native"
+start_command = ["env", "NANOBOT_HOME=/home/ubuntu/bench-candidates/nanobot/home", "/home/ubuntu/bench/.venv/bin/python", "/home/ubuntu/bench/tools/start_nanobot_bench.py"]
+workdir = "/tmp/bench-wd/nanobot"
+
+[env]
+BENCH_LLM_BASE_URL = "http://127.0.0.1:19999/v1"
+BENCH_LLM_API_KEY = "bench-idle-key"
+
+[healthcheck]
+type = "http"
+value = "http://127.0.0.1:8900/health"
+timeout_sec = 90
