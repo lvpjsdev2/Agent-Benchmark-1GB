@@ -817,6 +817,7 @@ def _run_single_repeat_scenario_b(
         except subprocess.TimeoutExpired:
             proc.kill()
             proc.wait()
+    _docker_rm_f(agent_desc)
 
     pss_median = statistics.median(pss_samples) if pss_samples else None
     rss_peak = max(rss_samples) if rss_samples else None
@@ -958,6 +959,7 @@ def _run_single_repeat_scenario_c(
         except subprocess.TimeoutExpired:
             proc.kill()
             proc.wait()
+    _docker_rm_f(agent_desc)
 
     duration_actual = time.monotonic() - t_start
     pss_median = statistics.median(pss_samples) if pss_samples else None
