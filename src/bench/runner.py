@@ -108,7 +108,7 @@ def _cleanup_workdir(workdir: str | Path) -> None:
 
 
 def _resolve_env(
-    agent_desc: dict, scenario_def: dict, mock_port: int | None
+    agent_desc: dict, scenario_def: dict, mock_port: int | None, strict: bool = True
 ) -> dict[str, str]:
     """Environment for the candidate process, with harness placeholders resolved.
 
@@ -117,6 +117,9 @@ def _resolve_env(
     the env vars its agent honours and the harness fills the addresses in, e.g.
     ``env = { OPENAI_BASE_URL = "{mock_base_url}" }``. That keeps the dynamically
     chosen mock port out of static agent configs.
+
+    If ``strict`` is False (dry-run), unresolved placeholders are left in the
+    output instead of raising an error.
     """
     raw = agent_desc.get("env") or {}
     if not isinstance(raw, dict):
@@ -147,9 +150,12 @@ def _resolve_env(
             if token not in text:
                 continue
             if not replacement:
-                raise ValueError(
-                    f"env {key} uses {token} but no value is available for it"
-                )
+                if strict:
+                    raise ValueError(
+                        f"env {key} uses {token} but no value is available for it"
+                    )
+                # In non-strict mode (dry-run), leave the placeholder as-is.
+                continue
             text = text.replace(token, replacement)
         resolved[str(key)] = text
     return resolved
@@ -377,6 +383,7 @@ def _start_process_with_attempts(
     hc_timeout: float,
     attempts: int = 1,
     env: dict[str, str] | None = None,
+    agent_desc: dict | None = None,
 ) -> dict[str, Any]:
     """Start the candidate and wait for its healthcheck, up to `attempts` times.
 
@@ -509,6 +516,7 @@ def _prepare_candidate(
         "proc_pid_override": proc_pid_override,
         "ram_baseline_mb": ram_baseline_mb,
         "env": candidate_env,
+        "agent_desc": agent_desc,
     }
 
 
@@ -527,6 +535,7 @@ def _start_candidate(prepared: dict, start_attempts: int) -> dict[str, Any]:
         prepared["hc_timeout"],
         start_attempts,
         env=prepared.get("env"),
+        agent_desc=prepared.get("agent_desc"),
     )
     if started["proc"] is not None and not started["healthy"]:
         _terminate_proc(started["proc"])
@@ -1282,7 +1291,7 @@ def _build_run_plan(
         "healthcheck": agent_desc.get("healthcheck"),
         "chat_url": agent_desc.get("chat_url"),
         "agent_env": _resolve_env(
-            agent_desc, scenario_def, getattr(args, "mock_llm_port", None)
+            agent_desc, scenario_def, getattr(args, "mock_llm_port", None), strict=False
         ),
         "scenario": scenario_def.get("name", scenario_path.stem),
         "scenario_definition": str(scenario_path),
