@@ -1,0 +1,12 @@
+# OpenCrust native release v0.2.9.
+name = "OpenCrust"
+repo_url = "https://github.com/opencrust-org/opencrust"
+version = "0.2.9"
+mode = "native"
+start_command = ["env", "HOME=/home/ubuntu/bench-candidates/opencrust/home", "/home/ubuntu/bench-candidates/opencrust/bin/opencrust", "start", "--host", "127.0.0.1", "--port", "13888"]
+workdir = "/tmp/bench-wd/opencrust"
+
+[healthcheck]
+type = "http"
+value = "http://127.0.0.1:13888/health"
+timeout_sec = 60

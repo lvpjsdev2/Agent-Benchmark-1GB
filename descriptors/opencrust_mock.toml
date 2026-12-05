@@ -1,0 +1,17 @@
+# OpenCrust v0.2.9 routed through the harness mock LLM.
+name = "OpenCrust"
+repo_url = "https://github.com/opencrust-org/opencrust"
+version = "0.2.9"
+mode = "native"
+start_command = ["env", "HOME=/home/ubuntu/bench-candidates/opencrust/home", "/home/ubuntu/bench/.venv/bin/python", "/home/ubuntu/bench/tools/start_opencrust_bench.py"]
+workdir = "/tmp/bench-wd/opencrust"
+chat_url = "http://127.0.0.1:13889/v1/chat/completions"
+
+[env]
+BENCH_LLM_BASE_URL = "{mock_base_url}"
+OPENAI_API_KEY = "bench-mock-key"
+
+[healthcheck]
+type = "http"
+value = "http://127.0.0.1:13889/health"
+timeout_sec = 60

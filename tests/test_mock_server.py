@@ -8,13 +8,14 @@ indirectly.
 
 from __future__ import annotations
 
+import json
 import socket
 import threading
 import time
 import urllib.error
 import urllib.request
 
-from bench.mock.server import MockConfig, MockLLMServer
+from bench.mock.server import MockConfig, MockLLMServer, start_mock_server
 
 
 def _start(**cfg_kwargs) -> tuple[MockLLMServer, str]:
@@ -40,7 +41,7 @@ def _post(url: str, timeout: float) -> tuple[int | None, Exception | None, float
         return None, exc, time.monotonic() - started
 
 
-def test_429_without_target_errors_every_call():
+def test_429_without_target_errors_every_call() -> None:
     server, url = _start(error_mode="429", latency_ms=0)
     try:
         assert [_post(url, timeout=2.0)[0] for _ in range(3)] == [429, 429, 429]
@@ -48,7 +49,7 @@ def test_429_without_target_errors_every_call():
         server.stop()
 
 
-def test_429_targets_only_the_configured_call():
+def test_429_targets_only_the_configured_call() -> None:
     server, url = _start(error_mode="429", error_on_call=2, latency_ms=0)
     try:
         assert _post(url, timeout=2.0)[0] == 200
@@ -58,7 +59,7 @@ def test_429_targets_only_the_configured_call():
         server.stop()
 
 
-def test_500_targets_only_the_configured_call():
+def test_500_targets_only_the_configured_call() -> None:
     server, url = _start(error_mode="500", error_on_call=1, latency_ms=0)
     try:
         assert _post(url, timeout=2.0)[0] == 500
@@ -67,7 +68,7 @@ def test_500_targets_only_the_configured_call():
         server.stop()
 
 
-def test_timeout_hangs_only_the_targeted_call():
+def test_timeout_hangs_only_the_targeted_call() -> None:
     """Ticket #38: the target times out, its neighbours answer with real latency."""
     server, url = _start(
         error_mode="timeout", error_on_call=2, latency_ms=0, timeout_sleep_sec=1.0,
@@ -87,7 +88,7 @@ def test_timeout_hangs_only_the_targeted_call():
         server.stop()
 
 
-def test_timeout_without_target_hangs_every_call_without_500():
+def test_timeout_without_target_hangs_every_call_without_500() -> None:
     server, url = _start(error_mode="timeout", latency_ms=0, timeout_sleep_sec=0.5)
     try:
         for _ in range(2):
@@ -98,7 +99,7 @@ def test_timeout_without_target_hangs_every_call_without_500():
         server.stop()
 
 
-def test_server_stays_responsive_while_a_call_is_hung():
+def test_server_stays_responsive_while_a_call_is_hung() -> None:
     """A call stuck in the timeout sleep must not serialize the server."""
     server, url = _start(
         error_mode="timeout", error_on_call=1, latency_ms=0, timeout_sleep_sec=1.0,
@@ -111,5 +112,24 @@ def test_server_stays_responsive_while_a_call_is_hung():
         assert status == 200 and err is None
         assert elapsed < 0.5, "second client waited behind the hung request"
         hung.join()
+    finally:
+        server.stop()
+
+
+def test_mock_server_honours_streaming_chat_request() -> None:
+    server, port = start_mock_server(port=0, latency_ms=0)
+    try:
+        request = urllib.request.Request(
+            f"http://127.0.0.1:{port}/v1/chat/completions",
+            method="POST",
+            data=json.dumps({"model": "mock", "messages": [], "stream": True}).encode(),
+            headers={"Content-Type": "application/json"},
+        )
+        with urllib.request.urlopen(request, timeout=2) as response:
+            body = response.read().decode()
+        assert response.headers["Content-Type"] == "text/event-stream"
+        assert '"content": "mock response"' in body
+        assert '"finish_reason": "stop"' in body
+        assert body.endswith("data: [DONE]\n\n")
     finally:
         server.stop()

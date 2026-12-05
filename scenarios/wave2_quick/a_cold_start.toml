@@ -1,0 +1,10 @@
+# Second-wave screening: abbreviated cold-start/idle measurement.
+# Full methodology finalists must still use real/a_cold_start.toml.
+name = "wave2_quick_a_cold_start"
+duration_sec = 60
+sample_interval_sec = 1
+repeats = 1
+guard_oom_threshold = 1
+guard_memavailable_min_mb = 100
+docker_memory_limit = "512m"
+docker_cpu_limit = "1.0"

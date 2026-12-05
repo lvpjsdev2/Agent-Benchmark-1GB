@@ -1,0 +1,21 @@
+# Second-wave screening: four real-provider prompts, once each.
+name = "wave2_quick_c_real_llm"
+task_count = 4
+repeats_per_task = 1
+repeats = 1
+llm_url = "https://freellmapi.lvpjsdev.com/v1/chat/completions"
+llm_model = "auto"
+llm_api_key_env = "BENCH_LLM_API_KEY"
+llm_max_tokens = 32
+request_timeout_sec = 120
+llm_prompts = [
+  "Answer with a single number, nothing else: 7*6?",
+  "Answer with a single number, nothing else: sum of 12, 30 and 45?",
+  "Answer with a single word, nothing else: the capital of France?",
+  "Answer with a single word, nothing else: the chemical symbol for gold?",
+]
+guard_api_request_budget = 20
+guard_oom_threshold = 1
+guard_memavailable_min_mb = 100
+docker_memory_limit = "512m"
+docker_cpu_limit = "1.0"

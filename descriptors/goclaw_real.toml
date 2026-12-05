@@ -1,0 +1,17 @@
+# GoClaw v0.1.7 routed through the configured real LLM.
+name = "GoClaw"
+repo_url = "https://github.com/sausheong/goclaw"
+version = "0.1.7"
+mode = "native"
+start_command = ["env", "HOME=/home/ubuntu/bench-candidates/goclaw/home", "/home/ubuntu/bench/.venv/bin/python", "/home/ubuntu/bench/tools/start_goclaw_bench.py"]
+workdir = "/tmp/bench-wd/goclaw"
+chat_url = "http://127.0.0.1:18790/v1/chat/completions"
+
+[env]
+BENCH_LLM_BASE_URL = "{llm_base_url}"
+BENCH_LLM_API_KEY = "{llm_api_key}"
+
+[healthcheck]
+type = "http"
+value = "http://127.0.0.1:18790/health"
+timeout_sec = 60

@@ -1,0 +1,17 @@
+# nanobot v0.4.0 routed through the harness mock LLM.
+name = "nanobot"
+repo_url = "https://github.com/HKUDS/nanobot"
+version = "0.4.0"
+mode = "native"
+start_command = ["env", "NANOBOT_HOME=/home/ubuntu/bench-candidates/nanobot/home", "/home/ubuntu/bench/.venv/bin/python", "/home/ubuntu/bench/tools/start_nanobot_bench.py"]
+workdir = "/tmp/bench-wd/nanobot"
+chat_url = "http://127.0.0.1:8900/v1/chat/completions"
+
+[env]
+BENCH_LLM_BASE_URL = "{mock_base_url}"
+BENCH_LLM_API_KEY = "bench-mock-key"
+
+[healthcheck]
+type = "http"
+value = "http://127.0.0.1:8900/health"
+timeout_sec = 90

@@ -64,7 +64,10 @@ class _Handler(BaseHTTPRequestHandler):
 
         content_length = int(self.headers.get("Content-Length", "0"))
         body = self.rfile.read(content_length) if content_length else b""
-        # We don't validate body, just accept.
+        try:
+            request_body = json.loads(body) if body else {}
+        except (json.JSONDecodeError, UnicodeDecodeError):
+            request_body = {}
 
         # counter is a class attribute shared by per-request handler instances;
         # mutate it via the class or each request would read the initial 0.
@@ -92,7 +95,43 @@ class _Handler(BaseHTTPRequestHandler):
             self.wfile.write(json.dumps({"error": {"message": cfg.error_mode}}).encode())
             return
 
-        # Normal response
+        # Normal response. Honour OpenAI streaming requests so agents that use
+        # the SDK's streaming path are exercised through the same mock server.
+        if request_body.get("stream") is True:
+            chunks = [
+                {
+                    "id": "chatcmpl-mock-1",
+                    "object": "chat.completion.chunk",
+                    "created": int(time.time()),
+                    "model": "mock-llm",
+                    "choices": [
+                        {
+                            "index": 0,
+                            "delta": {"role": "assistant", "content": "mock response"},
+                            "finish_reason": None,
+                        }
+                    ],
+                },
+                {
+                    "id": "chatcmpl-mock-1",
+                    "object": "chat.completion.chunk",
+                    "created": int(time.time()),
+                    "model": "mock-llm",
+                    "choices": [
+                        {"index": 0, "delta": {}, "finish_reason": "stop"}
+                    ],
+                },
+            ]
+            resp_body = b"".join(
+                f"data: {json.dumps(chunk)}\n\n".encode() for chunk in chunks
+            ) + b"data: [DONE]\n\n"
+            self.send_response(200)
+            self.send_header("Content-Type", "text/event-stream")
+            self.send_header("Content-Length", str(len(resp_body)))
+            self.end_headers()
+            self.wfile.write(resp_body)
+            return
+
         resp_body = json.dumps(cfg.response).encode()
         self.send_response(200)
         self.send_header("Content-Type", "application/json")
@@ -112,8 +151,9 @@ class MockLLMServer:
         self.host = host
         self.port = port
         self.config = config or MockConfig()
-        self.httpd: HTTPServer | None = None
+        self.httpd: ThreadingHTTPServer | None = None
         self.thread: threading.Thread | None = None
+        self.handler_cls: type[_Handler] | None = None
         self._started = threading.Event()
         self._handler_cls: type | None = None
 

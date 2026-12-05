@@ -1,0 +1,17 @@
+# RustFox v1.0.7 routed through the configured real LLM.
+name = "RustFox"
+repo_url = "https://github.com/chinkan/RustFox"
+version = "1.0.7"
+mode = "native"
+start_command = ["env", "RUSTFOX_HOME=/home/ubuntu/bench-candidates/rustfox/home", "/home/ubuntu/bench/.venv/bin/python", "/home/ubuntu/bench/tools/start_rustfox_bench.py"]
+workdir = "/tmp/bench-wd/rustfox"
+chat_url = "http://127.0.0.1:8091/v1/chat/completions"
+
+[env]
+BENCH_LLM_BASE_URL = "{llm_base_url}"
+BENCH_LLM_API_KEY = "{llm_api_key}"
+
+[healthcheck]
+type = "http"
+value = "http://127.0.0.1:8091/health"
+timeout_sec = 60
